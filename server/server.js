@@ -2,6 +2,8 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 
+const setupSockets = require("./socketHandlers");
+
 // create express app
 const app = express();
 
@@ -28,6 +30,8 @@ io.on("connection", (socket) => {
 app.get("/", (req, res) => {
     res.send("Racetrack server is running");
 });
+
+setupSockets(io);
 
 // start server
 const PORT = 3000;
