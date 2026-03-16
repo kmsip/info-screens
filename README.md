@@ -1,4 +1,4 @@
-# INFO-SCREENS
+# RACETRACK INFO-SCREENS
 ---
 ## SHORT OVERVIEW
 
@@ -17,16 +17,16 @@
 ---
 ## CREATED BY
 
-Kaisa Marie Sipelgas - Team Leader, jne
+**Kaisa Marie Sipelgas** - Team Leader, jne
 
-Marleen Rohtla - 
+**Marleen Rohtla** - 
 
-Aleksander Püüa - 
+**Aleksander Püüa** - 
 
-Kairiin Jõemets -
+**Kairiin Jõemets** -
 
 (With Help from LLMs)
 
-Mentoring by Viktor Veetee
+Mentoring by **Viktor Veetee**
 
 2026
