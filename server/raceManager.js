@@ -11,7 +11,7 @@ class RaceManager {
         this.currentSession = null;    // race currently running
         this.lastSession = null;       // previous race
 
-        this.raceMode = MODES.DANGER;      // safe | hazard | danger | finish
+        this.raceMode = MODES.DANGER;
         this.raceTimer = null;
         this.remainingTime = 0;
 
