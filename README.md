@@ -27,6 +27,6 @@
 
 (With Help from LLMs)
 
-Mentoring by **Viktor Veetee**
+Mentoring by **Viktor Veertee**
 
 2026
