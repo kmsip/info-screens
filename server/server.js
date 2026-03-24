@@ -1,8 +1,19 @@
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
+const path = require("path");
+
 
 const setupSockets = require("./socketHandlers");
+
+// check that the safety official access key is set before starting the server
+const SAFETY_KEY = process.env.SAFETY_KEY;
+
+if (!SAFETY_KEY) {
+    console.error("ERROR: SAFETY_KEY environment variable is not set.");
+    console.error("Usage: SAFETY_KEY=yourkey npm start");
+    process.exit(1);
+}
 
 // create express app
 const app = express();
@@ -16,6 +27,11 @@ const io = new Server(server, {
         origin: "*"
     }
 });
+
+// serve the safety official interfaces as static files
+app.use("/race-control", express.static(path.join(__dirname, "../public/race-control")));
+app.use("/race-flags", express.static(path.join(__dirname, "../public/race-flags")));
+app.use("/race-countdown", express.static(path.join(__dirname, "../public/race-countdown")));
 
 // when a client connects
 io.on("connection", (socket) => {
