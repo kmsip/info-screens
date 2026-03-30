@@ -83,6 +83,28 @@ class RaceManager {
         }
     }
 
+    editDriver(sessionId, oldName, newName) {
+        const session = this.sessions.find(s => s.id === sessionId);
+        if (!session) return;
+
+        if (session.drivers.includes(newName)) {
+            throw new Error("Driver name must be unique");
+        }
+
+        const index = session.drivers.indexOf(oldName);
+        if (index === -1) return;
+
+        // update driver list
+        session.drivers[index] = newName;
+
+        // update car assignment
+        for (const carNumber in session.cars) {
+            if (session.cars[carNumber].driver === oldName) {
+                session.cars[carNumber].driver = newName;
+            }
+        }
+    }
+
     removeDriver(sessionId, driverName) {
         const session = this.sessions.find(s => s.id === sessionId);
         if (!session) return;
