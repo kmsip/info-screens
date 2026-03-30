@@ -2,40 +2,56 @@ let socket;
 let currentSessions = [];
 
 // --- Authentication ---
-async function handleLogin() {
-    const key = document.getElementById('access-key').value;
+function handleLogin() {
+    const enteredKey = document.getElementById('access-key').value;
     const errorEl = document.getElementById('login-error');
 
-    const response = await fetch('/api/verify-key', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key })
-    });
-
-    if (response.ok) {
-        document.getElementById('auth-container').style.display = 'none';
-        document.getElementById('dashboard').style.display = 'block';
-        initSocket();
-    } else {
-        // Requirement: 500ms delay for wrong key
-        setTimeout(() => {
-            errorEl.style.display = 'block';
-            document.getElementById('access-key').value = '';
-        }, 500);
-    }
-}
-
-// --- Socket.IO Logic ---
-function initSocket() {
+    // Initialize the connection
     socket = io();
 
+    // Send the credentials immediately
+    socket.emit("auth", {
+        role: "receptionist",
+        key: enteredKey
+    });
+
+    // Listen for the server's response
+    socket.on("auth:success", () => {
+        console.log("Authenticated successfully as Receptionist");
+        document.getElementById('auth-container').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+
+        // Set up all other race listeners
+        setupDashboardListeners();
+    });
+
+    socket.on("auth:fail", (data) => {
+        // Show the error and disconnect the socket.
+        errorEl.style.display = 'block';
+        document.getElementById('access-key').value = '';
+        socket.disconnect();
+    });
+}
+
+/**
+ * DASHBOARD LOGIC
+ * These only start working after successful authentication
+ */
+function setupDashboardListeners() {
+    // Listen for data updates from the server
     socket.on('session:update', (sessions) => {
         currentSessions = sessions;
         renderSessions();
     });
 
-    socket.on('error', (msg) => alert("Error: " + msg));
+    // Handle generic errors
+    socket.on('error', (msg) => alert("Server Error: " + msg));
+
+    // Request initial list of sessions
+    socket.emit('get:all_sessions');
 }
+
+
 
 // --- Core Actions ---
 function createSession() {
@@ -43,7 +59,9 @@ function createSession() {
 }
 
 function removeSession(id) {
-    if(confirm("Delete this session?")) socket.emit('session:delete', id);
+    if(confirm("Are you sure you want to delete this session?")) {
+        socket.emit('session:delete', id);
+    }
 }
 
 function addDriver(sessionId) {
