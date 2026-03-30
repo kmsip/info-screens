@@ -9,20 +9,25 @@ module.exports = function (io) {
         socket.isAuthenticated = false;
         socket.role = null;
 
+        socket.emit("state:full", raceManager.getRaceState());
+        socket.emit("session:update", raceManager.getSessions());
+
         // ----------------------
         // UNIFIED AUTH
         // ----------------------
-        socket.on("auth", ({ role, key }) => {
+        socket.on("auth", (data) => {
 
-            let validKey = null;
+            if (socket.isAuthenticated) return;
 
-            if (role === "safety") {
-                validKey = process.env.SAFETY_KEY;
-            } else if (role === "receptionist") {
-                validKey = process.env.RECEPTIONIST_KEY;
-            } else if (role === "observer") {
-                validKey = process.env.OBSERVER_KEY;
+            if (!data || !data.role || !data.key) {
+                setTimeout(() => {
+                    socket.emit("auth:error", "Invalid request");
+                }, 500);
+                return;
             }
+
+            const { role, key } = data;
+            const validKey = getKeyForRole(role);
 
             if (key === validKey) {
                 socket.isAuthenticated = true;
@@ -32,7 +37,6 @@ module.exports = function (io) {
 
                 socket.emit("auth:success");
 
-                // Send initial data based on role
                 if (role === "receptionist") {
                     socket.emit("session:update", raceManager.getSessions());
                 } else {
@@ -61,63 +65,78 @@ module.exports = function (io) {
 
         // Create session
         socket.on("session:create", () => {
-            if (!socket.isAuthenticated || socket.role !== "receptionist") return;
+            if (!requireRole(socket, "receptionist")) return;
             raceManager.createSession();
             io.emit("session:update", raceManager.getSessions());
         });
 
         // Delete session
         socket.on("session:delete", (sessionId) => {
-            if (!socket.isAuthenticated || socket.role !== "receptionist") return;
+            if (!requireRole(socket, "receptionist")) return;
             raceManager.deleteSession(sessionId);
             io.emit("session:update", raceManager.getSessions());
         });
 
         socket.on("race:start", () => {
-            if (!socket.isAuthenticated || socket.role !== "safety") return;
+            if (!requireRole(socket, "safety")) return;
+
+            if (raceManager.currentSession) {
+                socket.emit("error", "Race already running");
+                console.error("Race already running");
+                return;
+            }
+
+            if (!raceManager.getSessions().length) {
+                socket.emit("error", "No sessions available");
+                console.error("No sessions available");
+                return;
+            }
 
             raceManager.startRace();
 
+            io.emit("session:update", raceManager.getSessions());
+
             raceManager.startTimer((time) => {
                 io.emit("race:timer", time);
+                broadcastState();
             });
 
-            io.emit("state:full", raceManager.getRaceState());
+            broadcastState();
         });
 
         socket.on("mode:safe", () => {
-            if (!socket.isAuthenticated || socket.role !== "safety") return;
+            if (!requireRole(socket, "safety")) return;
 
             raceManager.setRaceMode(MODES.SAFE);
-            io.emit("state:full", raceManager.getRaceState());
+            broadcastState();
         });
 
         socket.on("mode:hazard", () => {
-            if (!socket.isAuthenticated || socket.role !== "safety") return;
+            if (!requireRole(socket, "safety")) return;
 
             raceManager.setRaceMode(MODES.HAZARD);
-            io.emit("state:full", raceManager.getRaceState());
+            broadcastState();
         });
 
         socket.on("mode:danger", () => {
-            if (!socket.isAuthenticated || socket.role !== "safety") return;
+            if (!requireRole(socket, "safety")) return;
 
             raceManager.setRaceMode(MODES.DANGER);
-            io.emit("state:full", raceManager.getRaceState());
+            broadcastState();
         });
 
         socket.on("race:finish", () => {
-            if (!socket.isAuthenticated || socket.role !== "safety") return;
+            if (!requireRole(socket, "safety")) return;
 
             raceManager.finishRace();
-            io.emit("state:full", raceManager.getRaceState());
+            broadcastState();
         });
 
         socket.on("session:end", () => {
-            if (!socket.isAuthenticated || socket.role !== "safety") return;
+            if (!requireRole(socket, "safety")) return;
 
             raceManager.endSession();
-            io.emit("state:full", raceManager.getRaceState());
+            broadcastState();
         });
 
         // ----------------------
@@ -126,29 +145,31 @@ module.exports = function (io) {
 
         // Add driver
         socket.on("driver:add", ({ sessionId, driverName }) => {
-            if (!socket.isAuthenticated || socket.role !== "receptionist") return;
+            if (!requireRole(socket, "receptionist")) return;
             try {
                 raceManager.addDriver(sessionId, driverName);
                 io.emit("session:update", raceManager.getSessions());
             } catch (err) {
                 socket.emit("error", err.message);
+                console.error(err);
             }
         });
 
         // Edit driver
         socket.on("driver:edit", ({ sessionId, oldName, newName }) => {
-            if (!socket.isAuthenticated || socket.role !== "receptionist") return;
+            if (!requireRole(socket, "receptionist")) return;
             try {
                 raceManager.editDriver(sessionId, oldName, newName);
                 io.emit("session:update", raceManager.getSessions());
             } catch (err) {
                 socket.emit("error", err.message);
+                console.error(err);
             }
         });
 
         // Remove driver
         socket.on("driver:remove", ({ sessionId, driverName }) => {
-            if (!socket.isAuthenticated || socket.role !== "receptionist") return;
+            if (!requireRole(socket, "receptionist")) return;
             raceManager.removeDriver(sessionId, driverName);
             io.emit("session:update", raceManager.getSessions());
         });
@@ -162,5 +183,22 @@ module.exports = function (io) {
         });
 
     });
+
+    function getKeyForRole(role) {
+        switch (role) {
+            case "safety": return process.env.SAFETY_KEY;
+            case "receptionist": return process.env.RECEPTIONIST_KEY;
+            case "observer": return process.env.OBSERVER_KEY;
+            default: return null;
+        }
+    }
+
+    function broadcastState() {
+        io.emit("state:full", raceManager.getRaceState());
+    }
+
+    function requireRole(socket, role) {
+        return socket.isAuthenticated && socket.role === role;
+    }
 
 };
