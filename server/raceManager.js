@@ -161,13 +161,17 @@ class RaceManager {
     // TIMER
     // ----------------------
 
-    startTimer() {
+    startTimer(onTick) {
         if (this.raceTimer) {
             clearInterval(this.raceTimer);
         }
 
         this.raceTimer = setInterval(() => {
             this.remainingTime--;
+
+            if (onTick) {
+                onTick(this.remainingTime);
+            }
 
             if (this.remainingTime <= 0) {
                 clearInterval(this.raceTimer);
