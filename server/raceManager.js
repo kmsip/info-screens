@@ -166,7 +166,7 @@ class RaceManager {
             this.raceTimer = null;
         }
 
-        this.lastSession = this.currentSession;
+        this.lastSession = JSON.parse(JSON.stringify(this.currentSession));
         this.currentSession = null;
         this.raceMode = MODES.DANGER;
     }
