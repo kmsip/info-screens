@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Socket Test</title>
+</head>
+
+<body>
+
+    <h1>Socket Test</h1>
+
+    <button onclick="auth()">Auth (Safety)</button>
+    <button onclick="createSession()">Create Session</button>
+    <button onclick="startRace()">Start Race</button>
+    <button onclick="lap(1)">Lap Car 1</button>
+
+    <pre id="output"></pre>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const socket = io();
+
+        const output = document.getElementById("output");
+
+        function log(msg) {
+            output.textContent += JSON.stringify(msg, null, 2) + "\n\n";
+        }
+
+        function auth() {
+            socket.emit("auth", {
+                role: "safety",
+                key: "your_safety_key_here"
+            });
+        }
+
+        function createSession() {
+            socket.emit("session:create");
+        }
+
+        function startRace() {
+            socket.emit("race:start");
+        }
+
+        function lap(carNumber) {
+            socket.emit("lap:record", carNumber);
+        }
+
+        // LISTENERS
+        socket.on("auth:success", () => log("AUTH OK"));
+        socket.on("auth:error", (msg) => log("AUTH ERROR: " + msg));
+
+        socket.on("state:full", (data) => log(data));
+        socket.on("session:update", (data) => log(data));
+        socket.on("race:timer", (time) => log("Timer: " + time));
+
+    </script>
+
+</body>
+
+</html>

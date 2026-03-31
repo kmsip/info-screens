@@ -1,41 +1,53 @@
+if (!process.env.SAFETY_KEY || !process.env.RECEPTIONIST_KEY || !process.env.OBSERVER_KEY) {
+    console.error("Missing environment variables!");
+    process.exit(1);
+}
+
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 
 const setupSockets = require("./socketHandlers");
 
-// create express app
+// ----------------------
+// CREATE APP + SERVER
+// ----------------------
 const app = express();
-
-// create HTTP server
 const server = http.createServer(app);
 
-// create socket.io server
+// ----------------------
+// SOCKET.IO SETUP
+// ----------------------
 const io = new Server(server, {
     cors: {
         origin: "*"
     }
 });
 
-// when a client connects
-io.on("connection", (socket) => {
-    console.log("A client connected:", socket.id);
+// Attach your socket logic
+setupSockets(io);
 
-    socket.on("disconnect", () => {
-        console.log("Client disconnected:", socket.id);
-    });
-});
+// ----------------------
+// MIDDLEWARE
+// ----------------------
 
-// simple test route
+// Serve static files (VERY IMPORTANT for test.html)
+app.use(express.static("public"));
+
+// ----------------------
+// ROUTES
+// ----------------------
+
 app.get("/", (req, res) => {
     res.send("Racetrack server is running");
 });
 
-setupSockets(io);
+// ----------------------
+// START SERVER
+// ----------------------
 
-// start server
 const PORT = 3000;
 
 server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+    console.log(`Server running on http://localhost:${PORT}`);
 });
