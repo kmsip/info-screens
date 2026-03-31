@@ -1,3 +1,5 @@
+require("dotenv").config();
+
 if (!process.env.SAFETY_KEY || !process.env.RECEPTIONIST_KEY || !process.env.OBSERVER_KEY) {
     console.error("Missing environment variables!");
     process.exit(1);
