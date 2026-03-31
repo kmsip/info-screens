@@ -261,7 +261,7 @@
             color: #ffd600;
         }
 
-        /* red and pulsing under 30 seconds */
+        /* red under 30 seconds */
         .timer-display.urgent {
             color: #d50000;
         }
@@ -381,22 +381,26 @@
             const key = document.getElementById("auth-input").value.trim();
             if (!key) return;
 
-            // send the key to the server and wait for a response
-            socket.emit("auth:safety", key, (response) => {
-                if (response.success) {
-                    // hide the auth screen and show the main app
-                    document.getElementById("auth-screen").style.display = "none";
-                    document.getElementById("app").style.display = "flex";
-
-                    // request the current race state from the server
-                    socket.emit("state:request");
-                } else {
-                    // show the error message and clear the input field
-                    document.getElementById("auth-error").textContent = response.message;
-                    document.getElementById("auth-input").value = "";
-                }
-            });
+            // send the role and key to the server using the unified auth event
+            socket.emit("auth", { role: "safety", key: key });
         }
+
+        // server responds with auth:success if the key is correct
+        socket.on("auth:success", () => {
+            // hide the auth screen and show the main app
+            document.getElementById("auth-screen").style.display = "none";
+            document.getElementById("app").style.display = "flex";
+
+            // request the current race state from the server
+            socket.emit("state:request");
+        });
+
+        // server responds with auth:error if the key is wrong
+        socket.on("auth:error", (message) => {
+            // show the error message and clear the input field
+            document.getElementById("auth-error").textContent = message;
+            document.getElementById("auth-input").value = "";
+        });
 
         // ── SOCKET EVENTS ─────────────────────────────────────────
 
