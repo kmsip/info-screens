@@ -110,6 +110,13 @@ class RaceManager {
         if (!session) return;
 
         session.drivers = session.drivers.filter(d => d !== driverName);
+
+        // remove from cars
+        for (const carNumber in session.cars) {
+            if (session.cars[carNumber].driver === driverName) {
+                delete session.cars[carNumber];
+            }
+        }
     }
 
     getCurrentSessionDrivers() {
@@ -145,10 +152,20 @@ class RaceManager {
     }
 
     finishRace() {
+        if (this.raceTimer) {
+            clearInterval(this.raceTimer);
+            this.raceTimer = null;
+        }
+
         this.raceMode = MODES.FINISH;
     }
 
     endSession() {
+        if (this.raceTimer) {
+            clearInterval(this.raceTimer);
+            this.raceTimer = null;
+        }
+
         this.lastSession = this.currentSession;
         this.currentSession = null;
         this.raceMode = MODES.DANGER;
@@ -189,7 +206,7 @@ class RaceManager {
         }
 
         this.raceTimer = setInterval(() => {
-            this.remainingTime--;
+            this.remainingTime = Math.max(0, this.remainingTime - 1);
 
             if (onTick) {
                 onTick(this.remainingTime);
@@ -235,7 +252,7 @@ class RaceManager {
             raceMode: this.raceMode,
             remainingTime: this.remainingTime,
             currentSession: this.currentSession,
-            nextSession: this.sessions[0] || null,
+            nextSession: this.getNextSession(),
             lastSession: this.lastSession,
             leaderboard: this.getLeaderboard()
         };

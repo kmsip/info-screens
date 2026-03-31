@@ -175,6 +175,17 @@ module.exports = function (io) {
         });
 
         // ----------------------
+        // LAP RECORD
+        // ----------------------
+
+        socket.on("lap:record", ({ carNumber }) => {
+            if (!requireRole(socket, "observer")) return;
+
+            raceManager.recordLap(carNumber);
+            broadcastState();
+        });
+
+        // ----------------------
         // DISCONNECT
         // ----------------------
 
