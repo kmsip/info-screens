@@ -178,8 +178,15 @@ module.exports = function (io) {
         // LAP RECORD
         // ----------------------
 
-        socket.on("lap:record", ({ carNumber }) => {
+        socket.on("lap:record", (data) => {
             if (!requireRole(socket, "observer")) return;
+
+            const carNumber = typeof data === "number" ? data : data.carNumber;
+
+            if (!carNumber) {
+                socket.emit("error", "Invalid car number");
+                return;
+            }
 
             raceManager.recordLap(carNumber);
             broadcastState();
