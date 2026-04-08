@@ -17,18 +17,15 @@ function handleLogin() {
 
     // Listen for the server's response
     socket.on("auth:success", () => {
-        console.log("Authenticated successfully as Receptionist");
-        document.getElementById('auth-container').style.display = 'none';
-        document.getElementById('dashboard').style.display = 'block';
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'block';
 
-        // Set up all other race listeners
         setupDashboardListeners();
     });
 
-    socket.on("auth:fail", (data) => {
-        // Show the error and disconnect the socket.
+    socket.on("auth:error", (msg) => {
         errorEl.style.display = 'block';
-        document.getElementById('access-key').value = '';
+        errorEl.textContent = msg;
         socket.disconnect();
     });
 }
@@ -59,7 +56,7 @@ function createSession() {
 }
 
 function removeSession(id) {
-    if(confirm("Are you sure you want to delete this session?")) {
+    if (confirm("Are you sure you want to delete this session?")) {
         socket.emit('session:delete', id);
     }
 }
@@ -76,7 +73,7 @@ function addDriver(sessionId) {
         alert("Driver name must be unique within a session!");
         return;
     }
-    
+
     socket.emit('driver:add', { sessionId, driverName: name });
     input.value = '';
 }
@@ -111,34 +108,77 @@ function closeEditModal() {
 // --- UI Rendering ---
 function renderSessions() {
     const list = document.getElementById('sessions-list');
-    list.innerHTML = currentSessions.length === 0 ? '<p>No sessions scheduled.</p>' : '';
+
+    // Clear list
+    list.innerHTML = '';
+
+    // Empty state
+    if (currentSessions.length === 0) {
+        list.innerHTML = `<div class="no-session">No sessions scheduled</div>`;
+        return;
+    }
 
     currentSessions.forEach(session => {
-        const div = document.createElement('div');
-        div.className = 'session-card';
 
-        // Auto-assign car display (Index + 1)
+        // Build driver rows
         const driversHtml = session.drivers.map((name, index) => `
-            <li>
-                <span><strong>Car #${index + 1}:</strong> ${name}</span>
-                <div class="actions">
-                    <button class="btn-edit" onclick="openEditModal(${session.id}, '${name}')">Edit</button>
-                    <button class="btn-del" onclick="removeDriver(${session.id}, '${name}')">x</button>
+            <div class="driver-row">
+
+                <span class="car-number">#${index + 1}</span>
+                <span class="driver-name">${name}</span>
+
+                <div class="button-group">
+                    <button class="btn btn-white"
+                        onclick="openEditModal(${session.id}, '${name}')">
+                        Edit
+                    </button>
+
+                    <button class="btn btn-red"
+                        onclick="removeDriver(${session.id}, '${name}')">
+                        Delete
+                    </button>
                 </div>
-            </li>
+
+            </div>
         `).join('');
 
-        div.innerHTML = `
-            <div class="session-header">
-                <strong>Session ID: ${session.id}</strong>
-                <button class="btn-danger-sm" onclick="removeSession(${session.id})">Delete Session</button>
+        // Session container
+        const sessionCard = document.createElement('div');
+        sessionCard.className = 'panel';
+
+        sessionCard.innerHTML = `
+            <div class="panel-title">
+                Session ${session.id}
             </div>
-            <ul class="driver-list">${driversHtml}</ul>
-            <div class="input-group">
-                <input type="text" id="input-${session.id}" placeholder="New Driver Name">
-                <button onclick="addDriver(${session.id})">Add</button>
+
+            <div class="driver-list">
+                ${driversHtml}
+            </div>
+
+            <div class="grid-2" style="margin-top: 16px;">
+                <input 
+                    class="input"
+                    type="text"
+                    id="input-${session.id}"
+                    placeholder="Add driver name"
+                />
+
+                <button 
+                    class="btn btn-green"
+                    onclick="addDriver(${session.id})">
+                    Add Driver
+                </button>
+            </div>
+
+            <div style="margin-top: 16px;">
+                <button 
+                    class="btn btn-red btn-full"
+                    onclick="removeSession(${session.id})">
+                    Delete Session
+                </button>
             </div>
         `;
-        list.appendChild(div);
+
+        list.appendChild(sessionCard);
     });
 }

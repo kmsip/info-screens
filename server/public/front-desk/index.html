@@ -1,57 +1,82 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Front Desk - Receptionist</title>
-    <link rel="stylesheet" href="style.css">
+    <title>Receptionist</title>
+    <link rel="stylesheet" href="/styles.css">
 </head>
+
 <body>
-    <div id="auth-container">
-        <div class="card">
-            <h2>Front Desk Access</h2>
-            <p>Please enter the access key:</p>
-            <input type="password" id="access-key" placeholder="Access Key">
-            <button onclick="handleLogin()">Login</button>
-            <p id="login-error" class="error" style="display: none;">Invalid Key!</p>
+
+    <!-- AUTH SCREEN -->
+    <div id="auth-screen">
+        <div class="panel center" style="flex-direction: column; width: 320px;">
+            <div class="auth-title">Front Desk</div>
+            <div class="auth-subtitle">Receptionist Access</div>
+
+            <input type="password" id="access-key" class="auth-input" placeholder="Access Key">
+
+            <div id="login-error" class="auth-error"></div>
+
+            <button class="btn btn-white btn-full" onclick="handleLogin()">
+                Login
+            </button>
         </div>
     </div>
 
-    <div id="dashboard" style="display: none;">
+    <!-- MAIN APP -->
+    <div id="app">
+
         <header>
-            <h1>Receptionist Interface</h1>
-            <button class="btn-secondary" onclick="location.reload()">Logout</button>
+            <div class="header-title">Receptionist Interface</div>
+            <button class="btn btn-white" onclick="location.reload()">Logout</button>
         </header>
 
-        <div class="layout-grid">
-            <section class="card">
-                <h2>Manage Sessions</h2>
-                <button class="btn-primary" onclick="createSession()">+ Create New Session</button>
+        <main class="grid-2">
+
+            <!-- LEFT: CREATE SESSION -->
+            <section class="panel">
+                <div class="panel-title">Session Control</div>
+
+                <button class="btn btn-green btn-full" onclick="createSession()">
+                    + Create New Session
+                </button>
             </section>
 
-            <section class="card">
-                <h2>Upcoming Race Sessions</h2>
-                <div id="sessions-list">
-                    <p>Loading sessions...</p>
+            <!-- RIGHT: SESSION LIST -->
+            <section class="panel">
+                <div class="panel-title">Upcoming Sessions</div>
+
+                <div id="sessions-list" class="driver-list">
+                    <div class="no-session">Loading sessions...</div>
                 </div>
             </section>
-        </div>
+
+        </main>
     </div>
 
-    <div id="edit-modal" class="modal" style="display: none;">
-        <div class="modal-content">
-            <h3>Edit Driver Name</h3>
-            <input type="text" id="edit-name-input">
+    <!-- EDIT MODAL -->
+    <div id="edit-modal" style="display: none;" class="center">
+        <div class="panel" style="width: 300px;">
+            <div class="panel-title">Edit Driver</div>
+
+            <input type="text" id="edit-name-input" class="auth-input">
+
             <input type="hidden" id="edit-session-id">
             <input type="hidden" id="edit-old-name">
-            <div class="modal-actions">
-                <button onclick="saveDriverEdit()">Save Changes</button>
-                <button class="btn-secondary" onclick="closeEditModal()">Cancel</button>
+
+            <div class="grid-2">
+                <button class="btn btn-green" onclick="saveDriverEdit()">Save</button>
+                <button class="btn btn-red" onclick="closeEditModal()">Cancel</button>
             </div>
         </div>
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="script.js"></script>
+
 </body>
+
 </html>

@@ -42,3 +42,20 @@ function updateLeaderboard(session) {
         </div>
     `).join("");
 }
+const fastest = state.leaderboard[0]?.fastestLap;
+
+state.leaderboard.forEach(p => {
+    const row = document.createElement("div");
+    row.className = "leaderboard-row";
+
+    if (p.fastestLap === fastest && fastest !== null) {
+        row.classList.add("fastest");
+    }
+
+    row.innerHTML = `
+        <span>#${p.carNumber} ${p.driver}</span>
+        <span>${p.fastestLap ? p.fastestLap.toFixed(2) + "s" : "-"}</span>
+    `;
+
+    container.appendChild(row);
+});
