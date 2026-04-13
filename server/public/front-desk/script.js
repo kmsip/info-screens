@@ -1,144 +1,162 @@
 let socket;
 let currentSessions = [];
 
-// --- Authentication ---
+// --- 1. AUTHENTICATION ---
 function handleLogin() {
-    const enteredKey = document.getElementById('access-key').value;
-    const errorEl = document.getElementById('login-error');
+    const enteredKey = document.getElementById('auth-input').value;
+    const errorEl = document.getElementById('auth-error');
 
-    // Initialize the connection
     socket = io();
 
-    // Send the credentials immediately
     socket.emit("auth", {
         role: "receptionist",
         key: enteredKey
     });
 
-    // Listen for the server's response
     socket.on("auth:success", () => {
-        console.log("Authenticated successfully as Receptionist");
-        document.getElementById('auth-container').style.display = 'none';
-        document.getElementById('dashboard').style.display = 'block';
-
-        // Set up all other race listeners
+        document.getElementById('auth-screen').style.display = 'none';
+        document.getElementById('app').style.display = 'flex';
         setupDashboardListeners();
     });
 
-    socket.on("auth:fail", (data) => {
-        // Show the error and disconnect the socket.
-        errorEl.style.display = 'block';
-        document.getElementById('access-key').value = '';
+    socket.on("auth:error", (msg) => {
+        errorEl.textContent = msg;
+        document.getElementById('auth-input').value = '';
         socket.disconnect();
     });
 }
 
-/**
- * DASHBOARD LOGIC
- * These only start working after successful authentication
- */
+document.getElementById('auth-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleLogin();
+});
+
+// --- 2. DASHBOARD LISTENERS ---
 function setupDashboardListeners() {
-    // Listen for data updates from the server
+    socket.on('state:full', (state) => {
+        currentSessions = state.sessions || [];
+        renderSessions();
+    });
+
     socket.on('session:update', (sessions) => {
         currentSessions = sessions;
         renderSessions();
     });
 
-    // Handle generic errors
     socket.on('error', (msg) => alert("Server Error: " + msg));
 
-    // Request initial list of sessions
-    socket.emit('get:all_sessions');
+    socket.emit('state:request');
 }
 
+// --- 3. CORE ACTIONS ---
 
-
-// --- Core Actions ---
 function createSession() {
     socket.emit('session:create');
 }
 
 function removeSession(id) {
-    if(confirm("Are you sure you want to delete this session?")) {
+    if(confirm("Delete this session?")) {
         socket.emit('session:delete', id);
     }
+}
+
+// Ühtlustatud funktsiooni nimi vastavalt sinu HTML-ile
+function addNewDriverToFirstSession() {
+    const nameInput = document.getElementById('driver-name');
+    const name = nameInput.value.trim();
+
+    if (!name) return alert("Enter a name!");
+    if (currentSessions.length === 0) return alert("Create a session first!");
+
+    // Kasutame esimest sessiooni (nagu HTML-i nimi vihjab)
+    const targetSessionId = currentSessions[0].id;
+    
+    socket.emit('driver:add', { 
+        sessionId: targetSessionId, 
+        driverName: name 
+    });
+
+    nameInput.value = ''; 
 }
 
 function addDriver(sessionId) {
     const input = document.getElementById(`input-${sessionId}`);
     const name = input.value.trim();
-
     if (!name) return;
-
-    // Unique name validation
-    const session = currentSessions.find(s => s.id === sessionId);
-    if (session.drivers.includes(name)) {
-        alert("Driver name must be unique within a session!");
-        return;
-    }
-    
     socket.emit('driver:add', { sessionId, driverName: name });
     input.value = '';
 }
 
 function removeDriver(sessionId, driverName) {
-    socket.emit('driver:remove', { sessionId, driverName });
+    if(confirm(`Remove ${driverName}?`)) {
+        socket.emit('driver:remove', { sessionId, driverName });
+    }
 }
 
-// --- Edit Driver Logic ---
+// --- 4. EDIT MODAL LOGIC ---
 function openEditModal(sessionId, oldName) {
-    document.getElementById('edit-modal').style.display = 'flex';
+    const modal = document.getElementById('edit-modal');
+    modal.style.display = 'flex';
     document.getElementById('edit-name-input').value = oldName;
-    document.getElementById('edit-session-id').value = sessionId;
-    document.getElementById('edit-old-name').value = oldName;
+    window.currentEditData = { sessionId, oldName };
 }
 
 function saveDriverEdit() {
-    const sessionId = Number(document.getElementById('edit-session-id').value);
-    const oldName = document.getElementById('edit-old-name').value;
+    if (!window.currentEditData) return;
+    const { sessionId, oldName } = window.currentEditData;
     const newName = document.getElementById('edit-name-input').value.trim();
-
+    
     if (newName && newName !== oldName) {
         socket.emit('driver:edit', { sessionId, oldName, newName });
     }
-    closeEditModal();
+    closeModal();
 }
 
-function closeEditModal() {
+// See funktsioon peab olema 'closeModal', sest HTML kasutab seda nime
+function closeModal() {
     document.getElementById('edit-modal').style.display = 'none';
 }
 
-// --- UI Rendering ---
+// --- 5. UI RENDERING ---
 function renderSessions() {
     const list = document.getElementById('sessions-list');
-    list.innerHTML = currentSessions.length === 0 ? '<p>No sessions scheduled.</p>' : '';
+    list.innerHTML = currentSessions.length === 0 ? 
+        '<div style="color: #333; letter-spacing: 2px; padding: 20px;">TERMINAL_IDLE: NO SESSIONS</div>' : '';
 
     currentSessions.forEach(session => {
         const div = document.createElement('div');
         div.className = 'session-card';
 
-        // Auto-assign car display (Index + 1)
-        const driversHtml = session.drivers.map((name, index) => `
-            <li>
-                <span><strong>Car #${index + 1}:</strong> ${name}</span>
-                <div class="actions">
-                    <button class="btn-edit" onclick="openEditModal(${session.id}, '${name}')">Edit</button>
-                    <button class="btn-del" onclick="removeDriver(${session.id}, '${name}')">x</button>
+        let driversHtml = "";
+        const cars = session.cars || {};
+        
+        Object.entries(cars).forEach(([carNum, data]) => {
+            driversHtml += `
+                <div class="driver-row">
+                    <span class="car-num">${carNum}</span>
+                    <span class="driver-name">${data.driver}</span>
+                    <div class="actions">
+                        <button class="btn-icon" style="background:none; border:none; color:var(--accent-orange); cursor:pointer; font-size:9px;" onclick="openEditModal(${session.id}, '${data.driver}')">EDIT</button>
+                        <button class="btn-icon" style="background:none; border:none; color: #d50000; cursor:pointer; font-size:9px;" onclick="removeDriver(${session.id}, '${data.driver}')">X</button>
+                    </div>
                 </div>
-            </li>
-        `).join('');
+            `;
+        });
 
         div.innerHTML = `
-            <div class="session-header">
-                <strong>Session ID: ${session.id}</strong>
-                <button class="btn-danger-sm" onclick="removeSession(${session.id})">Delete Session</button>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <div style="font-size: 10px; color: #555; letter-spacing: 2px;">SESSION_ID: ${session.id}</div>
+                <button class="btn-icon" style="background:none; border:none; color: #555; font-size: 9px; cursor:pointer;" onclick="removeSession(${session.id})">[DELETE_SESSION]</button>
             </div>
-            <ul class="driver-list">${driversHtml}</ul>
-            <div class="input-group">
-                <input type="text" id="input-${session.id}" placeholder="New Driver Name">
-                <button onclick="addDriver(${session.id})">Add</button>
+            <div class="driver-list">${driversHtml || '<div style="color: #222; font-size: 11px;">EMPTY_SESSION</div>'}</div>
+            <div style="margin-top: 15px; display: flex; gap: 5px;">
+                <input type="text" class="fd-input" style="margin-bottom:0; flex: 1; padding: 8px; font-size: 12px;" id="input-${session.id}" placeholder="NEW DRIVER">
+                <button class="btn-action" style="width: auto; margin-bottom:0; padding: 0 15px; font-size: 11px;" onclick="addDriver(${session.id})">ADD</button>
             </div>
         `;
         list.appendChild(div);
     });
 }
+
+// Sündmuste sidumine
+document.getElementById('auth-btn')?.addEventListener('click', handleLogin);
+document.getElementById('save-edit-btn')?.addEventListener('click', saveDriverEdit);

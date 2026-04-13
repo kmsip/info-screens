@@ -3,50 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Front Desk - Receptionist</title>
+    <title>Front Desk - Receptionist Terminal</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div id="auth-container">
-        <div class="card">
-            <h2>Front Desk Access</h2>
-            <p>Please enter the access key:</p>
-            <input type="password" id="access-key" placeholder="Access Key">
-            <button onclick="handleLogin()">Login</button>
-            <p id="login-error" class="error" style="display: none;">Invalid Key!</p>
-        </div>
+
+    <div id="auth-screen">
+        <div class="auth-title">Front Desk</div>
+        <div class="auth-subtitle">Beachside Racetrack — Receptionist</div>
+        <div id="auth-error" class="auth-error"></div>
+        <input class="auth-input" id="auth-input" type="password" placeholder="Access key" autofocus />
+        <button class="auth-btn" id="auth-btn">Authorize</button>
     </div>
 
-    <div id="dashboard" style="display: none;">
+    <div id="app">
         <header>
-            <h1>Receptionist Interface</h1>
-            <button class="btn-secondary" onclick="location.reload()">Logout</button>
+            <div class="header-title">Receptionist Terminal v1.0</div>
+            <button class="auth-btn" style="width: auto; padding: 5px 15px; font-size: 10px;" onclick="location.reload()">Logout</button>
         </header>
 
-        <div class="layout-grid">
-            <section class="card">
-                <h2>Manage Sessions</h2>
-                <button class="btn-primary" onclick="createSession()">+ Create New Session</button>
-            </section>
-
-            <section class="card">
-                <h2>Upcoming Race Sessions</h2>
-                <div id="sessions-list">
-                    <p>Loading sessions...</p>
+        <main>
+            <div class="panel">
+                <div class="panel-title">Operations</div>
+                <button class="btn-action btn-secondary" onclick="createSession()">Create New Session</button>
+                
+                <div style="margin-top: 40px;">
+                    <div class="panel-title">Add Driver to Queue</div>
+                    <label style="font-size: 9px; color: #555; letter-spacing: 2px;">DRIVER NAME</label>
+                    <input type="text" class="fd-input" id="driver-name" placeholder="Enter full name">
+                    
+                    <button class="btn-action" onclick="addNewDriverToFirstSession()">Register Driver</button>
                 </div>
-            </section>
-        </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Live Session Queue</div>
+                <div id="sessions-list">
+                    </div>
+            </div>
+        </main>
     </div>
 
-    <div id="edit-modal" class="modal" style="display: none;">
+    <div id="edit-modal" class="modal">
         <div class="modal-content">
-            <h3>Edit Driver Name</h3>
-            <input type="text" id="edit-name-input">
-            <input type="hidden" id="edit-session-id">
-            <input type="hidden" id="edit-old-name">
-            <div class="modal-actions">
-                <button onclick="saveDriverEdit()">Save Changes</button>
-                <button class="btn-secondary" onclick="closeEditModal()">Cancel</button>
+            <div class="panel-title">Edit Participant</div>
+            <input type="text" class="fd-input" id="edit-name-input">
+            <div style="display: flex; gap: 10px;">
+                <button class="btn-action" id="save-edit-btn">Apply</button>
+                <button class="btn-action" style="background: #222;" onclick="closeModal()">Cancel</button>
             </div>
         </div>
     </div>
