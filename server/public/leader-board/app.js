@@ -1,44 +1,40 @@
+const leaderboardEl = document.getElementById("leaderboard");
+
 const socket = io();
-socket.emit("auth", { role: "public" });
 
-socket.on("auth:success", () => {
-    socket.emit("state:request");
+socket.emit("auth", {
+    role: "observer",
+    key: "OBSERVER_KEY" // muuda vastavaks env võtmekeseks
 });
 
-socket.on("state:full", state => {
-    updateLeaderboard(state.current);
-    updateFlag(state.mode);
+socket.on("state:full", (state) => {
+    render(state.leaderboard || []);
 });
 
-socket.on("session:update", session => {
-    updateLeaderboard(session);
-});
+function render(leaderboard) {
+    leaderboardEl.innerHTML = "";
 
-socket.on("race:timer", timer => {
-    document.getElementById("timer").innerText = `Time Left: ${timer}s`;
-});
+    if (!leaderboard.length) {
+        leaderboardEl.innerHTML =
+            '<div class="no-session">NO LAP DATA</div>';
+        return;
+    }
 
-function updateFlag(mode) {
-    const div = document.getElementById("flag");
-    const colors = {
-        safe: "green",
-        hazard: "yellow",
-        danger: "red",
-        finish: "black"
-    };
-    div.innerHTML = `<div class="flag" style="background:${colors[mode]}"></div>`;
-}
+    leaderboard.forEach((row, index) => {
+        const div = document.createElement("div");
+        div.className = "leaderboard-row";
 
-function updateLeaderboard(session) {
-    if (!session) return;
-    const div = document.getElementById("board");
+        if (index === 0 && row.fastestLap) {
+            div.classList.add("fastest");
+        }
 
-    const sorted = [...session.cars].sort((a, b) => (a.fastestLap || 999999) - (b.fastestLap || 999999));
+        div.innerHTML = `
+      <div>#${row.carNumber} ${row.driver}</div>
+      <div>
+        ${row.fastestLap ? row.fastestLap.toFixed(2) + "s" : "--"}
+      </div>
+    `;
 
-    div.innerHTML = sorted.map(c => `
-        <div class="row">
-            Car ${c.number} — Fastest: ${c.fastestLap ? (c.fastestLap / 1000).toFixed(3) : "---"}s 
-            — Laps: ${c.laps}
-        </div>
-    `).join("");
+        leaderboardEl.appendChild(div);
+    });
 }

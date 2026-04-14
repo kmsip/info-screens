@@ -1,38 +1,40 @@
+const driversEl = document.getElementById("drivers");
+let state = null;
+
 const socket = io();
-socket.emit("auth", { role: "public" });
 
-let ended = false;
-
-socket.on("auth:success", () => {
-    socket.emit("state:request");
+socket.emit("auth", {
+    role: "observer",
+    key: "OBSERVER_KEY" // muuda vastavaks env keyks
 });
 
-socket.on("state:full", state => {
-    renderButtons(state);
+socket.on("state:full", (data) => {
+    state = data;
+    render();
 });
 
-socket.on("session:update", session => {
-    renderButtons({ current: session });
-});
+function render() {
+    driversEl.innerHTML = "";
 
-function renderButtons(state) {
-    if (!state.current) return;
-
-    const div = document.getElementById("buttons");
-    div.innerHTML = "";
-
-    if (state.current.ended) {
-        document.getElementById("ended").style.display = "block";
+    if (!state || !state.currentSession) {
+        driversEl.innerHTML =
+            '<div class="no-session">NO ACTIVE RACE</div>';
         return;
     }
 
-    state.current.cars.forEach(car => {
-        const btn = document.createElement("button");
-        btn.className = "car-btn";
-        btn.innerText = car.number;
-        btn.onclick = () => {
-            socket.emit("lap:record", { car: car.number });
-        };
-        div.appendChild(btn);
-    });
-}
+    Object.entries(state.currentSession.cars).forEach(
+        ([carNumber, car]) => {
+
+            const btn = document.createElement("button");
+            btn.className = "btn btn-large btn-full";
+            btn.textContent = `${carNumber} – ${car.driver}`;
+            btn.disabled = state.raceMode === "danger";
+
+            btn.onclick = () => {
+                socket.emit("lap:record", Number(carNumber));
+            };
+
+            driversEl.appendChild(btn);
+        }
+    );
+}   
