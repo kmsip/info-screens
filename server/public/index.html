@@ -2,67 +2,179 @@
 <html>
 
 <head>
-    <title>Beachside Racetrack Dashboard</title>
+    <title>Racetrack Dashboard</title>
     <script src="/socket.io/socket.io.js"></script>
     <link rel="stylesheet" href="styles.css">
 </head>
 
 <body>
 
-    <h1>Racetrack Control System</h1>
+    <header>
+        <div class="header-title">Racetrack System</div>
+        <div id="mode-indicator" class="header-mode">-</div>
+    </header>
 
-    <!-- Navigation -->
-    <h2>Choose Role</h2>
-    <button onclick="go('/front-desk')">Front Desk</button>
-    <button onclick="go('/race-control')">Race Control</button>
-    <button onclick="go('/lap-line-tracker')">Lap Tracker</button>
+    <main>
 
-    <hr>
+        <button id="fs-btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
 
-    <!-- Live Race Info -->
-    <h2>Current Race</h2>
-    <p id="mode">Mode: -</p>
-    <p id="timer">Time: -</p>
+        <!-- NAVIGATION -->
+        <div class="panel">
+            <div class="panel-title">Navigation</div>
 
-    <h3>Leaderboard</h3>
-    <ul id="leaderboard"></ul>
+            <div class="grid-3">
+                <button class="btn btn-green" onclick="go('/front-desk')">Front Desk</button>
+                <button class="btn btn-yellow" onclick="go('/race-control')">Race Control</button>
+                <button class="btn btn-white" onclick="go('/lap-line-tracker')">Lap Tracker</button>
+            </div>
 
-    <h3>Next Race</h3>
-    <ul id="nextRace"></ul>
+            <div class="grid-3" style="margin-top:12px;">
+                <button class="btn" onclick="go('/leader-board')">Leaderboard</button>
+                <button class="btn" onclick="go('/next-race')">Next Race</button>
+                <button class="btn" onclick="go('/race-flags')">Flags</button>
+            </div>
+
+            <div style="margin-top:12px;">
+                <button class="btn btn-full" onclick="go('/race-countdown')">Race Countdown</button>
+            </div>
+        </div>
+
+        <!-- MAIN DASHBOARD -->
+        <div class="grid-3" style="margin-top:16px;">
+
+            <!-- LEADERBOARD -->
+            <div class="panel">
+                <div class="panel-title">Leaderboard</div>
+                <div id="leaderboard"></div>
+            </div>
+
+            <!-- NEXT RACE -->
+            <div class="panel">
+                <div class="panel-title">Next Race</div>
+                <div id="nextRace"></div>
+            </div>
+
+            <!-- FLAG + TIMER -->
+            <div class="panel center" style="flex-direction: column; gap:16px;">
+
+                <div id="flag-box"></div>
+
+                <div id="timer" class="countdown">--</div>
+                <div class="timer-label">Remaining Time</div>
+
+            </div>
+
+        </div>
+
+    </main>
 
     <script>
         const socket = io();
 
         socket.on("state:full", (state) => {
-            document.getElementById("mode").innerText = "Mode: " + state.raceMode;
-            document.getElementById("timer").innerText = "Time: " + state.remainingTime;
 
-            // Leaderboard
+            // ----------------------
+            // MODE + FLAG
+            // ----------------------
+
+            const modeEl = document.getElementById("mode-indicator");
+            const flag = document.getElementById("flag-box");
+
+            modeEl.textContent = state.raceMode.toUpperCase();
+
+            modeEl.className = "header-mode " + state.raceMode;
+            flag.className = state.raceMode;
+
+            // ----------------------
+            // TIMER
+            // ----------------------
+
+            const timerEl = document.getElementById("timer").innerText =
+                formatTime(state.remainingTime);
+
+            timerEl.textContent = state.remainingTime;
+
+            timerEl.className = "countdown";
+
+            if (state.remainingTime < 30) {
+                timerEl.classList.add("urgent");
+            } else if (state.remainingTime < 60) {
+                timerEl.classList.add("warn");
+            }
+
+            function formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+
+                return `${mins}:${secs.toString().padStart(2, '0')}`;
+            }
+
+            // ----------------------
+            // LEADERBOARD
+            // ----------------------
+
             const lb = document.getElementById("leaderboard");
             lb.innerHTML = "";
-            state.leaderboard.forEach(p => {
-                const li = document.createElement("li");
-                li.textContent = `#${p.carNumber} ${p.driver} - ${p.fastestLap || "-"}`;
-                lb.appendChild(li);
+
+            state.leaderboard.forEach((p, i) => {
+
+                const row = document.createElement("div");
+                row.className = "leaderboard-row";
+
+                if (i === 0 && p.fastestLap) {
+                    row.classList.add("fastest");
+                }
+
+                row.innerHTML = `
+            <span>#${p.carNumber} ${p.driver}</span>
+            <span>${p.fastestLap ? p.fastestLap.toFixed(2) + "s" : "-"}</span>
+        `;
+
+                lb.appendChild(row);
             });
 
-            // Next race
+            // ----------------------
+            // NEXT RACE
+            // ----------------------
+
             const nr = document.getElementById("nextRace");
             nr.innerHTML = "";
 
             if (state.nextSession) {
+
                 state.nextSession.drivers.forEach((d, i) => {
-                    const li = document.createElement("li");
-                    li.textContent = `Car #${i + 1}: ${d}`;
-                    nr.appendChild(li);
+
+                    const row = document.createElement("div");
+                    row.className = "driver-row";
+
+                    row.innerHTML = `
+                <span class="car-number">#${i + 1}</span>
+                <span class="driver-name">${d}</span>
+            `;
+
+                    nr.appendChild(row);
                 });
+
             } else {
-                nr.innerHTML = "<li>No upcoming session</li>";
+                nr.innerHTML = `<div class="no-session">No upcoming session</div>`;
             }
+
         });
 
         function go(path) {
             window.location.href = path;
+        }
+
+        function toggleFullscreen() {
+            const btn = document.getElementById("fs-btn");
+
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+                btn.innerText = "⛶ Exit";
+            } else {
+                document.exitFullscreen();
+                btn.innerText = "⛶ Fullscreen";
+            }
         }
     </script>
 

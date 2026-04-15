@@ -421,6 +421,36 @@ input:focus {
     animation: chequeredScroll 1.2s linear infinite;
 }
 
+#flag-box {
+    width: 120px;
+    height: 120px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+}
+
+#flag-box.safe {
+    background: var(--green);
+}
+
+#flag-box.hazard {
+    background: var(--yellow);
+}
+
+#flag-box.danger {
+    background: var(--red);
+    animation: dangerPulse 1s infinite;
+}
+
+#flag-box.finish {
+    background-color: white;
+    background-image:
+        linear-gradient(45deg, black 25%, transparent 25%),
+        linear-gradient(-45deg, black 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, black 75%),
+        linear-gradient(-45deg, transparent 75%, black 75%);
+    background-size: 40px 40px;
+}
+
 /* animations */
 
 @keyframes dangerPulse {
