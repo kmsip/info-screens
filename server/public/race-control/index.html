@@ -6,311 +6,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Race Control</title>
     <script src="/socket.io/socket.io.js"></script>
+    <link rel="stylesheet" href="/styles.css">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            background: #0a0a0a;
-            color: #ffffff;
-            font-family: monospace;
-            min-height: 100vh;
-        }
-
-        /* auth screen - centered on the page */
-        #auth-screen {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-        }
-
-        .auth-title {
-            font-size: 24px;
-            letter-spacing: 6px;
-            text-transform: uppercase;
-            margin-bottom: 8px;
-        }
-
-        .auth-subtitle {
-            font-size: 12px;
-            letter-spacing: 3px;
-            color: #555;
-            margin-bottom: 40px;
-        }
-
-        .auth-input {
-            background: #111;
-            border: 1px solid #333;
-            color: #fff;
-            font-family: monospace;
-            font-size: 16px;
-            padding: 12px 16px;
-            width: 300px;
-            letter-spacing: 3px;
-            outline: none;
-            margin-bottom: 12px;
-        }
-
-        .auth-input:focus {
-            border-color: #555;
-        }
-
-        .auth-btn {
-            background: #fff;
-            color: #000;
-            border: none;
-            font-family: monospace;
-            font-size: 14px;
-            letter-spacing: 3px;
-            padding: 12px;
-            width: 300px;
-            cursor: pointer;
-            text-transform: uppercase;
-        }
-
-        .auth-btn:hover {
-            background: #ccc;
-        }
-
-        /* error message shown when the access key is wrong */
-        .auth-error {
-            color: #d50000;
-            font-size: 12px;
-            letter-spacing: 2px;
-            margin-bottom: 12px;
-            min-height: 18px;
-        }
-
-        /* main app - hidden until the user authenticates */
-        #app {
-            display: none;
-            flex-direction: column;
-            min-height: 100vh;
-        }
-
-        /* header bar with title and current mode indicator */
-        header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 16px 32px;
-            border-bottom: 1px solid #222;
-        }
-
-        .header-title {
-            font-size: 14px;
-            letter-spacing: 5px;
-            text-transform: uppercase;
-        }
-
-        /* mode indicator changes colour based on the current race mode */
-        .header-mode {
-            font-size: 13px;
-            letter-spacing: 3px;
-            padding: 6px 14px;
-            border: 1px solid #333;
-            color: #555;
-            transition: color 0.3s, border-color 0.3s;
-        }
-
-        .header-mode.safe {
-            color: #00c853;
-            border-color: #00c853;
-        }
-
-        .header-mode.hazard {
-            color: #ffd600;
-            border-color: #ffd600;
-        }
-
-        .header-mode.danger {
-            color: #d50000;
-            border-color: #d50000;
-        }
-
-        .header-mode.finish {
-            color: #ffffff;
-            border-color: #ffffff;
-        }
-
-        /* two column layout - controls on the left, session on the right */
+        /* race control specific styles not in shared css */
         main {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 1px;
-            background: #222;
+            background: var(--border);
             flex: 1;
+            max-width: 100%;
+            padding: 0;
+            margin: 0;
         }
 
         .panel {
-            background: #0a0a0a;
-            padding: 28px;
+            border-radius: 0;
         }
 
-        .panel-title {
-            font-size: 11px;
-            letter-spacing: 4px;
-            color: #555;
-            text-transform: uppercase;
-            margin-bottom: 24px;
-        }
-
-        /* button grid - 2 columns with finish and end session spanning full width */
         .btn-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
         }
 
-        .rc-btn {
-            font-family: monospace;
-            font-size: 14px;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            padding: 20px;
-            border: 1px solid #333;
-            background: #111;
-            color: #fff;
-            cursor: pointer;
-            text-align: left;
-            transition: background 0.15s, border-color 0.15s;
-        }
-
-        .rc-btn:hover:not(:disabled) {
-            background: #1a1a1a;
-        }
-
-        /* disabled buttons are faded out and not clickable */
-        .rc-btn:disabled {
-            opacity: 0.25;
-            cursor: not-allowed;
-        }
-
-        /* each button has its own colour to match the flag it controls */
-        .btn-start {
-            color: #00c853;
-            border-color: #003d1e;
-        }
-
-        .btn-safe {
-            color: #00c853;
-            border-color: #003d1e;
-        }
-
-        .btn-hazard {
-            color: #ffd600;
-            border-color: #3d3000;
-        }
-
-        .btn-danger {
-            color: #d50000;
-            border-color: #3d0000;
-        }
-
         .btn-finish {
-            color: #ffffff;
-            border-color: #555;
             grid-column: 1 / -1;
         }
 
         .btn-end {
-            color: #ff4e00;
-            border-color: #3d1400;
             grid-column: 1 / -1;
-        }
-
-        .btn-start:hover:not(:disabled) {
-            background: #001a0a;
-        }
-
-        .btn-safe:hover:not(:disabled) {
-            background: #001a0a;
-        }
-
-        .btn-hazard:hover:not(:disabled) {
-            background: #1a1400;
-        }
-
-        .btn-danger:hover:not(:disabled) {
-            background: #1a0000;
-        }
-
-        .btn-finish:hover:not(:disabled) {
-            background: #1a1a1a;
+            color: var(--orange);
+            border-color: #3d1400;
         }
 
         .btn-end:hover:not(:disabled) {
             background: #1a0800;
         }
 
-        /* countdown timer - changes colour as time runs out */
-        .timer-display {
+        .countdown {
             font-size: 64px;
-            letter-spacing: 4px;
-            margin-bottom: 8px;
-            transition: color 0.3s;
+            text-align: left;
         }
 
-        /* yellow under 60 seconds */
-        .timer-display.warn {
-            color: #ffd600;
-        }
-
-        /* red under 30 seconds */
-        .timer-display.urgent {
-            color: #d50000;
-        }
-
-        /* grey when no race is running */
-        .timer-display.inactive {
+        .countdown.inactive {
             color: #333;
-        }
-
-        .timer-label {
-            font-size: 11px;
-            letter-spacing: 3px;
-            color: #555;
-            text-transform: uppercase;
-        }
-
-        /* driver list shown on the right panel during a race */
-        .driver-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .driver-row {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            padding: 12px;
-            background: #111;
-            border: 1px solid #222;
-        }
-
-        /* car number shown in orange */
-        .car-number {
-            font-size: 20px;
-            color: #ff4e00;
-            min-width: 28px;
-        }
-
-        .driver-name {
-            flex: 1;
-            font-size: 14px;
-            letter-spacing: 1px;
-        }
-
-        .no-session {
-            color: #555;
-            font-size: 13px;
-            letter-spacing: 2px;
         }
     </style>
 </head>
@@ -339,17 +79,18 @@
                 <div class="panel-title">Race Controls</div>
 
                 <div class="btn-grid">
-                    <button class="rc-btn btn-start" id="btn-start" onclick="emit('race:start')">Start Race</button>
-                    <button class="rc-btn btn-safe" id="btn-safe" onclick="emit('mode:safe')">Safe</button>
-                    <button class="rc-btn btn-hazard" id="btn-hazard" onclick="emit('mode:hazard')">Hazard</button>
-                    <button class="rc-btn btn-danger" id="btn-danger" onclick="emit('mode:danger')">Danger</button>
-                    <button class="rc-btn btn-finish" id="btn-finish" onclick="emit('race:finish')">Finish Race</button>
-                    <button class="rc-btn btn-end" id="btn-end" onclick="emit('session:end')">End Session</button>
+                    <button class="btn btn-green" id="btn-start" onclick="emit('race:start')">Start Race</button>
+                    <button class="btn btn-green" id="btn-safe" onclick="emit('mode:safe')">Safe</button>
+                    <button class="btn btn-yellow" id="btn-hazard" onclick="emit('mode:hazard')">Hazard</button>
+                    <button class="btn btn-red" id="btn-danger" onclick="emit('mode:danger')">Danger</button>
+                    <button class="btn btn-white btn-finish" id="btn-finish" onclick="emit('race:finish')">Finish
+                        Race</button>
+                    <button class="btn btn-end" id="btn-end" onclick="emit('session:end')">End Session</button>
                 </div>
 
                 <div style="margin-top: 40px;">
                     <div class="timer-label">Race Time Remaining</div>
-                    <div class="timer-display inactive" id="timer">--:--</div>
+                    <div class="countdown inactive" id="timer">--:--</div>
                 </div>
             </div>
 
@@ -433,7 +174,7 @@
             // show dashes when there is no active race
             if (!seconds || seconds <= 0) {
                 el.textContent = "--:--";
-                el.className = "timer-display inactive";
+                el.className = "countdown inactive";
                 return;
             }
 
@@ -444,11 +185,11 @@
 
             // change colour based on how much time is left
             if (seconds <= 30) {
-                el.className = "timer-display urgent";
+                el.className = "countdown urgent";
             } else if (seconds <= 60) {
-                el.className = "timer-display warn";
+                el.className = "countdown warn";
             } else {
-                el.className = "timer-display";
+                el.className = "countdown";
             }
         }
 
