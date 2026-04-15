@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Beachside Racetrack Dashboard</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <h1>Racetrack Control System</h1>
+
+    <!-- Navigation -->
+    <h2>Choose Role</h2>
+    <button onclick="go('/front-desk')">Front Desk</button>
+    <button onclick="go('/race-control')">Race Control</button>
+    <button onclick="go('/lap-line-tracker')">Lap Tracker</button>
+
+    <hr>
+
+    <!-- Live Race Info -->
+    <h2>Current Race</h2>
+    <p id="mode">Mode: -</p>
+    <p id="timer">Time: -</p>
+
+    <h3>Leaderboard</h3>
+    <ul id="leaderboard"></ul>
+
+    <h3>Next Race</h3>
+    <ul id="nextRace"></ul>
+
+    <script>
+        const socket = io();
+
+        socket.on("state:full", (state) => {
+            document.getElementById("mode").innerText = "Mode: " + state.raceMode;
+            document.getElementById("timer").innerText = "Time: " + state.remainingTime;
+
+            // Leaderboard
+            const lb = document.getElementById("leaderboard");
+            lb.innerHTML = "";
+            state.leaderboard.forEach(p => {
+                const li = document.createElement("li");
+                li.textContent = `#${p.carNumber} ${p.driver} - ${p.fastestLap || "-"}`;
+                lb.appendChild(li);
+            });
+
+            // Next race
+            const nr = document.getElementById("nextRace");
+            nr.innerHTML = "";
+
+            if (state.nextSession) {
+                state.nextSession.drivers.forEach((d, i) => {
+                    const li = document.createElement("li");
+                    li.textContent = `Car #${i + 1}: ${d}`;
+                    nr.appendChild(li);
+                });
+            } else {
+                nr.innerHTML = "<li>No upcoming session</li>";
+            }
+        });
+
+        function go(path) {
+            window.location.href = path;
+        }
+    </script>
+
+</body>
+
+</html>
