@@ -1,40 +1,97 @@
-const driversEl = document.getElementById("drivers");
-let state = null;
-
 const socket = io();
 
-socket.emit("auth", {
-    role: "observer",
-    key: "OBSERVER_KEY" // muuda vastavaks env keyks
+/* ---------- DOM ---------- */
+
+const authScreen = document.getElementById("auth-screen");
+const app = document.getElementById("app");
+const keyInput = document.getElementById("key");
+const authError = document.getElementById("auth-error");
+const buttonsContainer = document.getElementById("buttons");
+
+/* ---------- AUTH ---------- */
+
+function login() {
+    const key = keyInput.value.trim();
+
+    if (!key) return;
+
+    socket.emit("auth", {
+        role: "observer",
+        key
+    });
+}
+
+socket.on("auth:success", () => {
+    authScreen.style.display = "none";
+    app.style.display = "block";
+
+    socket.emit("state:request");
 });
 
-socket.on("state:full", (data) => {
-    state = data;
-    render();
+socket.on("auth:error", () => {
+    authError.textContent = "Invalid access key";
+    keyInput.value = "";
+
+    setTimeout(() => {
+        authError.textContent = "";
+    }, 1500);
 });
 
-function render() {
-    driversEl.innerHTML = "";
+/* ---------- STATE ---------- */
 
-    if (!state || !state.currentSession) {
-        driversEl.innerHTML =
-            '<div class="no-session">NO ACTIVE RACE</div>';
+socket.on("state:full", state => {
+    if (!state.current) {
+        renderNoSession();
         return;
     }
 
-    Object.entries(state.currentSession.cars).forEach(
-        ([carNumber, car]) => {
+    renderButtons(state.current);
+});
 
-            const btn = document.createElement("button");
-            btn.className = "btn btn-large btn-full";
-            btn.textContent = `${carNumber} – ${car.driver}`;
-            btn.disabled = state.raceMode === "danger";
+socket.on("session:update", session => {
+    if (!session) {
+        renderNoSession();
+        return;
+    }
 
-            btn.onclick = () => {
-                socket.emit("lap:record", Number(carNumber));
-            };
+    renderButtons(session);
+});
 
-            driversEl.appendChild(btn);
-        }
-    );
-}   
+/* ---------- RENDER ---------- */
+
+function renderNoSession() {
+    buttonsContainer.innerHTML = `
+        <div class="no-session">
+            No active race session
+        </div>
+    `;
+}
+
+function renderButtons(session) {
+    buttonsContainer.innerHTML = "";
+
+    // Kui sessioon on lõppenud
+    if (session.ended) {
+        buttonsContainer.innerHTML = `
+            <div class="no-session">
+                Session ended
+            </div>
+        `;
+        return;
+    }
+
+    session.cars.forEach(car => {
+        const btn = document.createElement("button");
+
+        btn.className = "btn btn-large btn-full";
+        btn.textContent = car.number;
+
+        btn.onclick = () => {
+            socket.emit("lap:record", {
+                car: car.number
+            });
+        };
+
+        buttonsContainer.appendChild(btn);
+    });
+}

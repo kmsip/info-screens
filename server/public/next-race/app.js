@@ -1,39 +1,30 @@
-const nextRaceEl = document.getElementById("next-race");
-
 const socket = io();
+socket.emit("auth", { role: "public" });
 
-socket.emit("auth", {
-    role: "observer",
-    key: "OBSERVER_KEY"
+const driversEl = document.getElementById("drivers");
+
+socket.on("auth:success", () => {
+    socket.emit("next:request");
 });
 
-socket.on("state:full", (state) => {
-    render(state.nextSession);
-});
+socket.on("session:update", session => {
+    if (!session || !session.cars) return;
 
-function render(session) {
-    nextRaceEl.innerHTML = "";
+    driversEl.innerHTML = "";
 
-    if (!session) {
-        nextRaceEl.innerHTML =
-            '<div class="no-session">NO UPCOMING RACE</div>';
-        return;
-    }
-
-    const list = document.createElement("div");
-    list.className = "driver-list";
-
-    Object.entries(session.cars).forEach(([carNumber, car]) => {
+    session.cars.forEach(car => {
         const row = document.createElement("div");
         row.className = "driver-row";
 
         row.innerHTML = `
-      <div class="car-number">${carNumber}</div>
-      <div class="driver-name">${car.driver}</div>
-    `;
+            <div class="car-number">${car.number}</div>
+            <div class="driver-name">${car.driver}</div>
+        `;
 
-        list.appendChild(row);
+        driversEl.appendChild(row);
     });
+});
 
-    nextRaceEl.appendChild(list);
-}
+document.getElementById("fs-btn").onclick = () => {
+    document.documentElement.requestFullscreen();
+};

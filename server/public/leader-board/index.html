@@ -1,22 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-    <title>Leaderboard</title>
-    /styles.css
+    <meta charset="UTF-8" />
+    <title>Leader Board</title>
+    <link rel="stylesheet" href="/styles.css" />
 </head>
 
 <body>
 
-    <main class="container">
-        <div class="panel">
-            <div class="panel-title">Leaderboard</div>
-            <div id="leaderboard"></div>
-        </div>
-    </main>
+    <div id="app">
 
-    /socket.io/socket.io.js</script>
-    app.js</script>
+        <header>
+            <div class="header-title">Leader Board</div>
+            <div id="race-mode" class="header-mode">DANGER</div>
+        </header>
+
+        <main>
+
+            <div class="panel">
+                <div class="panel-title">Race Timer</div>
+                <div id="timer" class="countdown">00:00</div>
+                <div class="timer-label">Remaining</div>
+            </div>
+
+            <div class="panel" style="margin-top:24px;">
+                <div class="panel-title">Fastest Laps</div>
+                <div id="leaderboard"></div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <button id="fs-btn">Fullscreen</button>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="./app.js"></script>
 </body>
 
 </html>
