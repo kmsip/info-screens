@@ -3,12 +3,13 @@
 
 <head>
     <meta charset="UTF-8">
-    <title>Lap Tracker</title>
+    <title>Lap Line Tracker</title>
     <link rel="stylesheet" href="/styles.css">
 </head>
 
 <body>
 
+    <!-- AUTH SCREEN -->
     <div id="auth-screen" class="center">
         <h1 class="auth-title">Lap Tracker</h1>
         <input id="key" class="auth-input" placeholder="Access Key">
@@ -16,6 +17,7 @@
         <div id="auth-error" class="auth-error"></div>
     </div>
 
+    <!-- MAIN APP -->
     <div id="app" style="display:none;">
         <main>
             <div id="buttons" class="grid-2"></div>
@@ -24,6 +26,7 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="./app.js"></script>
+
 </body>
 
 </html>
