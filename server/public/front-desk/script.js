@@ -1,5 +1,6 @@
 let socket;
 let currentSessions = [];
+let isLocked = false;
 
 // --- 1. AUTHENTICATION ---
 function handleLogin() {
@@ -33,7 +34,9 @@ document.getElementById('auth-input')?.addEventListener('keydown', (e) => {
 // --- 2. DASHBOARD LISTENERS ---
 function setupDashboardListeners() {
     socket.on('state:full', (state) => {
-        currentSessions = state.sessions || [];
+        // Lock receptionist actions once the race is started (SAFE/HAZARD/DANGER/FINISH with active session)
+        // or while an active/finished session exists on track.
+        isLocked = !!state?.currentSession || (state?.raceMode && state.raceMode !== "danger");
         renderSessions();
     });
 
@@ -50,10 +53,12 @@ function setupDashboardListeners() {
 // --- 3. CORE ACTIONS ---
 
 function createSession() {
+    if (isLocked) return;
     socket.emit('session:create');
 }
 
 function removeSession(id) {
+    if (isLocked) return;
     if(confirm("Delete this session?")) {
         socket.emit('session:delete', id);
     }
@@ -61,8 +66,11 @@ function removeSession(id) {
 
 // Ühtlustatud funktsiooni nimi vastavalt sinu HTML-ile
 function addNewDriverToFirstSession() {
+    if (isLocked) return alert("Race is locked — cannot edit drivers right now.");
     const nameInput = document.getElementById('driver-name');
+    const carInput = document.getElementById('car-number');
     const name = nameInput.value.trim();
+    const carNumberRaw = carInput?.value?.trim();
 
     if (!name) return alert("Enter a name!");
     if (currentSessions.length === 0) return alert("Create a session first!");
@@ -70,15 +78,18 @@ function addNewDriverToFirstSession() {
     // Kasutame esimest sessiooni (nagu HTML-i nimi vihjab)
     const targetSessionId = currentSessions[0].id;
     
-    socket.emit('driver:add', { 
-        sessionId: targetSessionId, 
-        driverName: name 
+    socket.emit('driver:add', {
+        sessionId: targetSessionId,
+        driverName: name,
+        carNumber: carNumberRaw ? Number(carNumberRaw) : undefined
     });
 
     nameInput.value = ''; 
+    if (carInput) carInput.value = '';
 }
 
 function addDriver(sessionId) {
+    if (isLocked) return;
     const input = document.getElementById(`input-${sessionId}`);
     const name = input.value.trim();
     if (!name) return;
@@ -87,6 +98,7 @@ function addDriver(sessionId) {
 }
 
 function removeDriver(sessionId, driverName) {
+    if (isLocked) return;
     if(confirm(`Remove ${driverName}?`)) {
         socket.emit('driver:remove', { sessionId, driverName });
     }
@@ -94,6 +106,7 @@ function removeDriver(sessionId, driverName) {
 
 // --- 4. EDIT MODAL LOGIC ---
 function openEditModal(sessionId, oldName) {
+    if (isLocked) return;
     const modal = document.getElementById('edit-modal');
     modal.style.display = 'flex';
     document.getElementById('edit-name-input').value = oldName;
@@ -101,6 +114,7 @@ function openEditModal(sessionId, oldName) {
 }
 
 function saveDriverEdit() {
+    if (isLocked) return;
     if (!window.currentEditData) return;
     const { sessionId, oldName } = window.currentEditData;
     const newName = document.getElementById('edit-name-input').value.trim();
@@ -119,7 +133,20 @@ function closeModal() {
 // --- 5. UI RENDERING ---
 function renderSessions() {
     const list = document.getElementById('sessions-list');
-    list.innerHTML = currentSessions.length === 0 ? 
+    const createBtn = document.getElementById("btn-create-session");
+    const registerBtn = document.getElementById("btn-register-driver");
+    const nameInput = document.getElementById("driver-name");
+
+    if (createBtn) createBtn.disabled = isLocked;
+    if (registerBtn) registerBtn.disabled = isLocked;
+    if (nameInput) nameInput.disabled = isLocked;
+
+    if (isLocked) {
+        list.innerHTML = '<div style="color: #333; letter-spacing: 2px; padding: 20px;">RACE_LOCKED: QUEUE HIDDEN</div>';
+        return;
+    }
+
+    list.innerHTML = currentSessions.length === 0 ?
         '<div style="color: #333; letter-spacing: 2px; padding: 20px;">TERMINAL_IDLE: NO SESSIONS</div>' : '';
 
     currentSessions.forEach(session => {

@@ -149,8 +149,8 @@
         socket.on("state:full", (state) => {
             updateMode(state.raceMode);
             updateTimer(state.remainingTime);
-            updateSession(state.currentSession);
-            updateButtons(state.raceMode, state.currentSession);
+            updateSession(state.currentSession, state.nextSession);
+            updateButtons(state.raceMode, state.currentSession, state.nextSession);
         });
 
         // when the server sends a timer tick, update the countdown display
@@ -194,12 +194,26 @@
         }
 
         // update the session panel with the current drivers and cars
-        function updateSession(session) {
+        function updateSession(session, nextSession) {
             const el = document.getElementById("session-info");
 
             // show a message if there is no active session
             if (!session) {
-                el.innerHTML = '<div class="no-session">No active session</div>';
+                if (!nextSession) {
+                    el.innerHTML = '<div class="no-session">No upcoming races</div>';
+                } else {
+                    const drivers = Object.entries(nextSession.cars || {}).map(([carNumber, data]) => `
+                        <div class="driver-row">
+                            <div class="car-number">${carNumber}</div>
+                            <div class="driver-name">${data.driver}</div>
+                        </div>
+                    `).join("");
+
+                    el.innerHTML = `
+                        <div class="no-session" style="margin-bottom:12px;">Upcoming race</div>
+                        <div class="driver-list">${drivers}</div>
+                    `;
+                }
                 return;
             }
 
@@ -215,15 +229,15 @@
         }
 
         // enable and disable buttons based on the current race mode and session
-        function updateButtons(mode, currentSession) {
+        function updateButtons(mode, currentSession, nextSession) {
             // a race is active if there is a current session and the mode is safe, hazard or danger
             const isRacing = currentSession && (mode === "safe" || mode === "hazard" || mode === "danger");
 
             // the race is finished when the mode is finish and there is still a current session
             const isFinished = currentSession && mode === "finish";
 
-            // start race is only available when there is no active session
-            document.getElementById("btn-start").disabled = !!currentSession;
+            // start race is only available when there is no active session AND there is an upcoming race
+            document.getElementById("btn-start").disabled = !!currentSession || !nextSession;
 
             // mode buttons are only available during an active race
             document.getElementById("btn-safe").disabled = !isRacing;

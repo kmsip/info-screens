@@ -48,8 +48,16 @@ app.get("/", (req, res) => {
 // START SERVER
 // ----------------------
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 server.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://0.0.0.0:${PORT}`);
+});
+
+server.on("error", (err) => {
+    if (err && err.code === "EADDRINUSE") {
+        console.error(`Port ${PORT} is already in use. Stop the existing process or set PORT to a different value.`);
+        console.error(`Example: PORT=3001 npm run dev`);
+        process.exit(1);
+    }
 });

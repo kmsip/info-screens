@@ -144,10 +144,10 @@ module.exports = function (io) {
         // ----------------------
 
         // Add driver
-        socket.on("driver:add", ({ sessionId, driverName }) => {
+        socket.on("driver:add", ({ sessionId, driverName, carNumber }) => {
             if (!requireRole(socket, "receptionist")) return;
             try {
-                raceManager.addDriver(sessionId, driverName);
+                raceManager.addDriver(sessionId, driverName, carNumber);
                 io.emit("session:update", raceManager.getSessions());
             } catch (err) {
                 socket.emit("error", err.message);
@@ -218,5 +218,11 @@ module.exports = function (io) {
     function requireRole(socket, role) {
         return socket.isAuthenticated && socket.role === role;
     }
+
+    // Resume an in-progress race timer after server restarts.
+    raceManager.resumeTimerIfNeeded((time) => {
+        io.emit("race:timer", time);
+        broadcastState();
+    });
 
 };

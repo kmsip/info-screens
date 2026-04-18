@@ -1,0 +1,41 @@
+{
+  "sessions": [],
+  "currentSession": {
+    "id": 1776533804891,
+    "drivers": [
+      "Ot Tänak",
+      "Kaka"
+    ],
+    "cars": {
+      "3": {
+        "driver": "Ot Tänak",
+        "laps": 2,
+        "fastestLap": 17.606,
+        "lastCrossTime": 1776533862112
+      },
+      "6": {
+        "driver": "Kaka",
+        "laps": 3,
+        "fastestLap": 4.035,
+        "lastCrossTime": 1776533869166
+      }
+    }
+  },
+  "lastSession": {
+    "id": 1776533466938,
+    "drivers": [
+      "Ott Tänak"
+    ],
+    "cars": {
+      "2": {
+        "driver": "Ott Tänak",
+        "laps": 3,
+        "fastestLap": 0.478,
+        "lastCrossTime": 1776533520922
+      }
+    }
+  },
+  "raceMode": "safe",
+  "remainingTime": 561,
+  "lastTickAt": 1776533878898
+}

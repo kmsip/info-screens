@@ -1,24 +1,33 @@
 const socket = io();
-socket.emit("auth", { role: "public" });
 
 const driversEl = document.getElementById("drivers");
 
-socket.on("auth:success", () => {
-    socket.emit("next:request");
-});
-
-socket.on("session:update", session => {
-    if (!session || !session.cars) return;
+socket.on("state:full", (state) => {
+    const session = state?.nextSession;
 
     driversEl.innerHTML = "";
 
-    session.cars.forEach(car => {
+    if (!session) {
+        const justEnded = !state?.currentSession && !!state?.lastSession;
+        driversEl.innerHTML = `
+            <div class="no-session">
+                ${justEnded ? "Proceed to the paddock" : "No upcoming races"}
+            </div>
+        `;
+        return;
+    }
+
+    const cars = session.cars || {};
+
+    Object.keys(cars)
+        .sort((a, b) => Number(a) - Number(b))
+        .forEach((carNumber) => {
         const row = document.createElement("div");
         row.className = "driver-row";
 
         row.innerHTML = `
-            <div class="car-number">${car.number}</div>
-            <div class="driver-name">${car.driver}</div>
+            <div class="car-number">${carNumber}</div>
+            <div class="driver-name">${cars[carNumber]?.driver ?? ""}</div>
         `;
 
         driversEl.appendChild(row);

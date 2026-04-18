@@ -89,11 +89,8 @@
             // TIMER
             // ----------------------
 
-            const timerEl = document.getElementById("timer").innerText =
-                formatTime(state.remainingTime);
-
-            timerEl.textContent = state.remainingTime;
-
+            const timerEl = document.getElementById("timer");
+            timerEl.innerText = formatTime(state.remainingTime);
             timerEl.className = "countdown";
 
             if (state.remainingTime < 30) {

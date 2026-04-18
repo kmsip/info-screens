@@ -40,15 +40,23 @@ socket.on("auth:error", () => {
 /* ---------- STATE ---------- */
 
 socket.on("state:full", state => {
-    if (!state.current) {
+    // Server exposes active race as `currentSession`
+    if (!state.currentSession || state.raceMode === "danger" || state.raceMode === "finish") {
         renderNoSession();
         return;
     }
 
-    renderButtons(state.current);
+    renderButtons(state.currentSession, state.raceMode);
 });
 
 socket.on("session:update", session => {
+    // `session:update` is broadcast as the *queue* of upcoming sessions (array).
+    // Lap-line tracker cares about the active race, so just refresh full state.
+    if (Array.isArray(session)) {
+        socket.emit("state:request");
+        return;
+    }
+
     if (!session) {
         renderNoSession();
         return;
@@ -67,11 +75,11 @@ function renderNoSession() {
     `;
 }
 
-function renderButtons(session) {
+function renderButtons(session, raceMode) {
     buttonsContainer.innerHTML = "";
 
     // Kui sessioon on lõppenud
-    if (session.ended) {
+    if (raceMode === "finish") {
         buttonsContainer.innerHTML = `
             <div class="no-session">
                 Session ended
@@ -80,15 +88,17 @@ function renderButtons(session) {
         return;
     }
 
-    session.cars.forEach(car => {
+    const cars = session?.cars || {};
+
+    Object.keys(cars).forEach((carNumber) => {
         const btn = document.createElement("button");
 
         btn.className = "btn btn-large btn-full";
-        btn.textContent = car.number;
+        btn.textContent = carNumber;
 
         btn.onclick = () => {
             socket.emit("lap:record", {
-                car: car.number
+                carNumber: Number(carNumber)
             });
         };
 

@@ -25,14 +25,16 @@
         <main>
             <div class="panel">
                 <div class="panel-title">Operations</div>
-                <button class="btn-action btn-secondary" onclick="createSession()">Create New Session</button>
+                <button class="btn-action btn-secondary" id="btn-create-session" onclick="createSession()">Create New Session</button>
                 
                 <div style="margin-top: 40px;">
                     <div class="panel-title">Add Driver to Queue</div>
                     <label style="font-size: 9px; color: #555; letter-spacing: 2px;">DRIVER NAME</label>
                     <input type="text" class="fd-input" id="driver-name" placeholder="Enter full name">
+                    <label style="font-size: 9px; color: #555; letter-spacing: 2px; margin-top:10px; display:block;">CAR (OPTIONAL)</label>
+                    <input type="number" class="fd-input" id="car-number" placeholder="1-8" min="1" max="8">
                     
-                    <button class="btn-action" onclick="addNewDriverToFirstSession()">Register Driver</button>
+                    <button class="btn-action" id="btn-register-driver" onclick="addNewDriverToFirstSession()">Register Driver</button>
                 </div>
             </div>
 
