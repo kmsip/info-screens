@@ -115,24 +115,24 @@ Each interface requires a key from the .env file:
 ---
 ## TROUBLESHOOTING
 
-### Server exits with "Missing environment variables"
+### 1. Server exits with "Missing environment variables"
 
 Make sure you created a `.env` file in the `/server` folder with all required keys.
 
-### Cannot access from another device
+### 2. Cannot access from another device
 
 - Make sure server is running on `0.0.0.0`
 - Use your local IP instead of localhost
 - Ensure both devices are on the same network
 - Check firewall settings (port 3000)
 
-### Authentication not working
+### 3. Authentication not working
 
 - Ensure correct key is entered
 - Check `.env` values
 - Verify frontend listens to `auth:error`
 
-### Timer is still 10 minutes in dev mode
+### 4. Timer is still 10 minutes in dev mode
 
 Make sure you are running:
 
