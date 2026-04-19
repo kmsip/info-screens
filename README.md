@@ -31,8 +31,8 @@ The system is designed to work across multiple devices on the same network.
 ### 1. Clone the repository
 
 ```bash
-git clone <repo-url>
-cd <project-folder>/server
+git clone https://gitea.kood.tech/kaisamariesipelgas/info-screens
+cd info-screens/server
 ```
 
 ### 2. Install dependencies
