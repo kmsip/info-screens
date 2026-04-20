@@ -52,6 +52,36 @@
         .countdown.inactive {
             color: #333;
         }
+
+        /* stack layout vertically on narrow screens (portrait mobile) */
+        @media (max-width: 768px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* handle landscape mode - when screen is short */
+        @media (max-height: 500px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+
+            /* show drivers in 2 columns so more fit on screen */
+            .driver-list {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            /* make timer smaller in landscape */
+            .countdown {
+                font-size: 40px;
+            }
+
+            /* reduce padding in landscape */
+            .panel {
+                padding: 16px;
+            }
+        }
     </style>
 </head>
 
