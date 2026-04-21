@@ -269,13 +269,13 @@
             // start race is only available when there is no active session AND there is an upcoming race
             document.getElementById("btn-start").disabled = !!currentSession || !nextSession;
 
-            // mode buttons are only available during an active race
-            document.getElementById("btn-safe").disabled = !isRacing;
-            document.getElementById("btn-hazard").disabled = !isRacing;
-            document.getElementById("btn-danger").disabled = !isRacing;
-
-            // finish race is only available during an active race
-            document.getElementById("btn-finish").disabled = !isRacing;
+            // hide mode buttons completely when race is finished, show and enable/disable during racing
+            const modeButtons = ["btn-safe", "btn-hazard", "btn-danger", "btn-finish"];
+            modeButtons.forEach(id => {
+                const btn = document.getElementById(id);
+                btn.style.display = isFinished ? "none" : "";
+                btn.disabled = !isRacing;
+            });
 
             // end session is only available after the race has finished
             document.getElementById("btn-end").disabled = !isFinished;
