@@ -188,6 +188,12 @@
             updateTimer(seconds);
         });
 
+        // when a session is created or deleted by the receptionist update the display
+        socket.on("session:update", () => {
+            // request the full state so buttons and session panel update in real time
+            socket.emit("state:request");
+        });
+
         // ── UPDATE FUNCTIONS ──────────────────────────────────────
 
         // update the mode indicator in the header
